@@ -447,10 +447,11 @@ public class VerdaProvisionerTests
 
         Assert.That(listed.Id, Is.EqualTo("instance-1"));
         Assert.That(_verda.Read(listed), Is.EqualTo(MachineState.Gone));
-        _wire.Volumes.Clear();
+        _wire.VolumeLingers = 3;
         Assert.That(_verda.Release(listed), Is.Empty);
         Assert.That(_wire.Asked.Any(a => a is { Method: "PUT", Path: "/instances" }), Is.False);
         Assert.That(_wire.Scripts, Is.Empty);
+        Assert.That(_log.Written, Has.None.Contain("did not go"), "its disk is still going with it, which is no failure");
     }
 
     [Test]

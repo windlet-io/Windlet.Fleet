@@ -105,14 +105,14 @@ public sealed class VerdaProvisioner(HttpClient http, VerdaOptions options, ILog
     public IReadOnlyList<string> Release(ProviderMachine machine)
     {
         var left = new List<string>();
-        var under = Instances().Where(i => i.Hostname == machine.Name && IsThere(i)).ToList();
-        var deleted = false;
-        if (under.FirstOrDefault(i => i.Id == machine.Id) is { } target)
-            deleted = Step($"machine {machine.Name}", left, () => DeleteInstance(target));
+        var under = Instances().Where(i => i.Hostname == machine.Name).ToList();
+        var target = under.FirstOrDefault(i => i.Id == machine.Id);
+        // Already on its way out, a machine is asked for nothing, and its disk is waited for all the same.
+        var going = target is not null && (!IsThere(target) || Step($"machine {machine.Name}", left, () => DeleteInstance(target)));
         // Another machine under the name, one the store holds: the disk and the script are its own, and go with it.
-        if (under.Any(i => i.Id != machine.Id)) return left;
+        if (under.Any(i => i.Id != machine.Id && IsThere(i))) return left;
         // Asked to go, a loose disk gets one look more to show it has; one going with its machine gets a few.
-        Step($"the disk of machine {machine.Name}", left, () => DeleteVolume(machine.Name, deleted ? Looks : 2));
+        Step($"the disk of machine {machine.Name}", left, () => DeleteVolume(machine.Name, going ? Looks : 2));
         DeleteScript(machine.Name, left);
         return left;
     }
