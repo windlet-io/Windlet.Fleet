@@ -3,7 +3,8 @@ namespace Domain.Services;
 /// <summary>
 /// The one way to a GPU provider, in Windlet's words: no provider's API, status word or credential crosses it, and a second
 /// provider is one more adapter (spec#130). It is passed to a command handler as a parameter and never stored on the aggregate.
-/// A provider that did not decide throws <see cref="ProviderUndecidedException"/> from any of these.
+/// A provider that did not decide throws <see cref="ProviderUndecidedException"/> from any of these, and an adapter turns every
+/// fault of the call into it, an answer it cannot read included: anything else is a bug, and dead-letters the command.
 /// </summary>
 public interface IProvisioner
 {
