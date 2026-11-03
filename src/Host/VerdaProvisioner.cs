@@ -111,14 +111,16 @@ public sealed class VerdaProvisioner(HttpClient http, VerdaOptions options, ILog
             deleted = Step($"machine {machine.Name}", left, () => DeleteInstance(target));
         // Another machine under the name, one the store holds: the disk and the script are its own, and go with it.
         if (under.Any(i => i.Id != machine.Id)) return left;
-        Step($"the disk of machine {machine.Name}", left, () => DeleteVolume(machine.Name, deleted ? Looks : 1));
+        // Asked to go, a loose disk gets one look more to show it has; one going with its machine gets a few.
+        Step($"the disk of machine {machine.Name}", left, () => DeleteVolume(machine.Name, deleted ? Looks : 2));
         DeleteScript(machine.Name, left);
         return left;
     }
 
     public IReadOnlyList<ProviderMachine> Machines()
     {
-        var instances = Instances().Where(i => i.Hostname.StartsWith(options.NamePrefix, StringComparison.Ordinal) && IsThere(i)).ToList();
+        // One on its way out is listed too: a reconcile reads it gone, and that is how a stream still holding it comes to its release.
+        var instances = Instances().Where(i => i.Hostname.StartsWith(options.NamePrefix, StringComparison.Ordinal)).ToList();
         var machines = instances.Select(i => new ProviderMachine(i.Id, i.Hostname, TimeOf(i.CreatedAt))).ToList();
         var named = instances.Select(i => i.Hostname).ToHashSet();
         var loose = Volumes().Where(IsThere).Select(v => (Name: Without(v.Name, VolumeSuffix), v.CreatedAt))

@@ -100,6 +100,31 @@ public class ReconcileTests
     }
 
     [Test]
+    public void What_a_held_machine_left_behind_with_it_gone_releases_it_on_its_stream()
+    {
+        _fleet.Send("rent-machine");
+        Holds(FleetHarness.Name, id: string.Empty);
+        _fleet.Provider.States[FleetHarness.Name] = MachineState.Gone;
+
+        _fleet.Send("reconcile-machines");
+
+        Assert.That(((MachineReleasedV1)_fleet.Stream().Last()).Reason, Is.EqualTo(Renting.FailedAtProvider));
+        Assert.That(_fleet.Provider.Held, Is.Empty);
+    }
+
+    [Test]
+    public void What_a_held_machine_shows_with_no_id_while_it_runs_is_left_with_it()
+    {
+        _fleet.Send("rent-machine");
+        Holds(FleetHarness.Name, id: string.Empty);
+
+        _fleet.Send("reconcile-machines");
+
+        Assert.That(_fleet.Provider.Releases, Is.Empty);
+        Assert.That(_fleet.Stream(), Has.Count.EqualTo(1));
+    }
+
+    [Test]
     public void A_release_reconcile_decides_is_a_fact_of_that_machine_and_not_of_the_reconcile()
     {
         _fleet.Send("rent-machine");

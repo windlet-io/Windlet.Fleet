@@ -92,16 +92,19 @@ public class Renting : AggregateBase
 
     /// <summary>
     /// What a provider lists under this machine's name. Held and running, it stays. Held and failed or gone, it is released, a fact on this
-    /// machine's stream though the command is the reconcile's. Anything else the store says should not be there (refused, released,
-    /// another id under the name), so it goes and adds no fact to this stream.
+    /// machine's stream though the command is the reconcile's, whether the machine or only what it left is listed: with no id, the held
+    /// machine is read to say which. Anything else the store says should not be there (refused, released, another id under the name), so
+    /// it goes and adds no fact to this stream.
     /// </summary>
     public IReadOnlyList<string> Reconcile(ReconcileMachines cmd, ProviderMachine listed, IProvisioner provisioner, DateTime utcNow)
     {
         Ensure.NotNull(cmd, nameof(cmd));
         Ensure.NotNull(cmd.Metadata, nameof(cmd.Metadata));
-        if (!Held || listed.Id != _providerMachineId) return provisioner.Release(listed);
-        return provisioner.Read(listed) is MachineState.Failed or MachineState.Gone
-            ? ReleaseHeld(listed, provisioner, FailedAtProvider, cmd.Metadata, utcNow)
+        if (!Held) return provisioner.Release(listed);
+        if (listed.Id.Length > 0 && listed.Id != _providerMachineId) return provisioner.Release(listed);
+        var held = new ProviderMachine(_providerMachineId!, _name!, _rentingAt);
+        return provisioner.Read(held) is MachineState.Failed or MachineState.Gone
+            ? ReleaseHeld(held, provisioner, FailedAtProvider, cmd.Metadata, utcNow)
             : [];
     }
 

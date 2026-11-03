@@ -406,6 +406,7 @@ public class VerdaProvisionerTests
         Assert.That(listed.CreatedAt, Is.EqualTo(new DateTime(2026, 11, 3, 20, 5, 0, DateTimeKind.Utc)), "the newest of it, so the grace counts from the last it did");
         Assert.That(_verda.Release(listed), Is.Empty);
         Assert.That((_wire.Volumes.Count, _wire.Scripts.Count), Is.EqualTo((0, 0)));
+        Assert.That(_log.Written, Has.None.Contain("did not go"), "a disk asked to go and gone is no failure");
         using var sent = JsonDocument.Parse(_wire.Asked.Single(a => a is { Method: "PUT", Path: "/volumes" }).Body);
         Assert.That(sent.RootElement.GetProperty("is_permanent").GetBoolean(), Is.True);
     }
@@ -432,8 +433,24 @@ public class VerdaProvisionerTests
 
         var listed = _verda.Machines();
 
-        Assert.That(listed.Select(m => (m.Id, m.Name)), Is.EqualTo(new[] { ("instance-1", Name) }));
+        Assert.That(listed.Select(m => (m.Id, m.Name)), Is.EqualTo(new[] { ("instance-1", Name), ("going", Prefix + "aaaaaaaa-0000-4000-8000-000000000001") }));
         Assert.That(listed[0].CreatedAt, Is.EqualTo(new DateTime(2026, 11, 3, 20, 0, 0, DateTimeKind.Utc)));
+    }
+
+    [TestCase("deleting")]
+    [TestCase("discontinued")]
+    public void A_machine_on_its_way_out_is_listed_for_a_reconcile_to_read_gone_and_a_release_asks_nothing_of_it(string status)
+    {
+        _verda.Rent(Fin1, Name, Script, 100L << 30);
+        _wire.Instances[0]["status"] = status;
+        var listed = _verda.Machines().Single();
+
+        Assert.That(listed.Id, Is.EqualTo("instance-1"));
+        Assert.That(_verda.Read(listed), Is.EqualTo(MachineState.Gone));
+        _wire.Volumes.Clear();
+        Assert.That(_verda.Release(listed), Is.Empty);
+        Assert.That(_wire.Asked.Any(a => a is { Method: "PUT", Path: "/instances" }), Is.False);
+        Assert.That(_wire.Scripts, Is.Empty);
     }
 
     [Test]
