@@ -5,10 +5,7 @@ needs it (behavioralstate/spec#130). It is a processing component: it consumes c
 a provider through the `Provisioner` seam inside each handler, and appends events under `WindletFleet`. When to rent,
 release or reconcile is market-pm's decision (Windlet.ProcessManagers).
 
-## Where it stands
-
-- **Providers:** Verda is the first, on demand during beta; a second provider is one more adapter behind the same seam.
-- **The design:** spec#130's issue holds it whole: the decisions, the seam, and what Sudio's use of Verda taught.
-- **The code:** not built yet. The rules every change is held to are
-  [`.github/instructions/general.instructions.md`](.github/instructions/general.instructions.md).
-- **The lifecycle:** shared with every Windlet repository, `Windlet.Api/SDLC.md`.
+- **Providers:** Verda is the first, rented on demand; another provider is one more adapter behind the same seam.
+- **The design:** spec#130 holds it: its decisions, the seam, and what Sudio's use of Verda taught.
+- **The rules every change is held to:** [`.github/instructions/general.instructions.md`](.github/instructions/general.instructions.md),
+  with the lifecycle every Windlet repository shares, `Windlet.Api/SDLC.md`.

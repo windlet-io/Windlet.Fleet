@@ -15,9 +15,16 @@ repository's own that it holds every change to, and what its reviewer reads with
   with what they share copied, never shared as a package:
   - `src/Adapter`: `Worker`, `Mappers`, `Schemas`, `SchemaCatalogue`, `Sender`, `Settings`, `CommandLogScope`, `HostFault`;
   - `src/Domain`: `Aggregates`, `Commands`, `Events`, `Services`, `Ensure`, `Deterministic`;
-  - `src/Host`: `Application`, `Program`, `CertManager`, `StoreFaults`, `Dockerfile`, the appsettings;
+  - `src/Host`: `Application`, `Program`, `CertManager`, `StoreFaults`, `SharedKurrentDbClient`, `ShippedLogs`, `Dockerfile`,
+    the appsettings, and `StoreUnavailableException` in `src/Adapter`;
   - `src/Tests`: `Fakes`, `PayloadSamples`, a harness that sends samples through the Worker and reads the events;
   - around them: `src/Windlet.Fleet.slnx`, `scripts/gate.ps1` and `scripts/gate.sh`, `.github/workflows/ci.yaml`.
+
+  What the template carries holds here as Windlet.Market's instructions state it:
+  - who sent a command is lifted off the payload into its events' metadata (`sender-id`, `sender-kind`, spec#149);
+  - a message at fault is dead-lettered, while a host fault leaves it queued and stops the host (ARCHITECTURE.md);
+  - the logs are shipped as the siblings ship them;
+  - a change to the consumer or the store's client is proven on the testbed.
 
   The `Provisioner` interface lives in `src/Domain/Services`. It is passed to a command handler as a parameter and never
   stored on the aggregate (ARCHITECTURE.md); its adapters live in `src/Host`, and its fake in `src/Tests/Fakes`.
@@ -44,9 +51,8 @@ repository's own that it holds every change to, and what its reviewer reads with
   - accepted is the fact;
   - refused for good (no capacity, a refused type) is a failure event, since market-pm and the order wait on it;
   - transient appends nothing, so the command can come again.
-- **During beta (spec#130)** a machine is rented on demand, never spot. The platform's spend is held by a daily budget
-  and a maximum of machines per type, both platform settings that the edge and market-pm hold a rent to before it is
-  sent.
+- A machine is rented on demand, never spot (spec#130). The platform's spend is held by a daily budget and a maximum
+  of machines per type, both platform settings that the edge and market-pm hold a rent to before it is sent.
 - Every guard in an aggregate is a silent no-op: the edge refuses in words first. Facts are events on the machine's own
   stream (`Machine`, keyed by its Windlet id). An event's constructor mirrors its properties name for name, and an
   event on a stream is never changed, only versioned.
