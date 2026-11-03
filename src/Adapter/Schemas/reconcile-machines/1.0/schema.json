@@ -1,13 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "ReconcileMachines",
-  "description": "The market's process manager has what the providers hold set against what the store holds: a machine of ours the store does not hold, or holds as refused or released, is released, and one a provider could not raise is released on its stream. Produces: MachineReleasedV1 for a machine the store holds as rented and the provider as failed or gone.",
+  "description": "The market's process manager has what the providers hold set against what the store holds: a machine of ours the store does not hold, past the grace, or holds as refused or released, is released, and one a provider could not raise is released on its stream. Produces: MachineReleasedV1 for a machine the store holds as rented and the provider as failed or gone.",
   "type": "object",
   "properties": {
     "CorrelationId": { "type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$(?!\\n)", "description": "This reconcile's id, for the log." },
-    "TenantId": { "type": "string", "pattern": "\\S", "minLength": 1, "maxLength": 64, "description": "The fleet's account, written by the edge." }
+    "TenantId": { "type": "string", "pattern": "\\S", "minLength": 1, "maxLength": 64, "description": "The fleet's account, written by the edge." },
+    "GraceSeconds": { "type": "integer", "minimum": 0, "maximum": 86400, "description": "How long a machine the store does not hold is left: at least as long as a rent that did not hear back waits for its retry, which adopts it." }
   },
-  "required": ["CorrelationId", "TenantId"],
+  "required": ["CorrelationId", "TenantId", "GraceSeconds"],
   "additionalProperties": false,
   "x-source": "fleet",
   "x-scope": "platform"

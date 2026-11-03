@@ -46,7 +46,8 @@ repository's own that it holds every change to, and what its reviewer reads with
   made the machine, never rents a second one.
 - **A release takes everything the rent made:** the machine, its disks, its script. Each step is tried on its own and
   retried, and what could not go is named in the log for a person. `reconcile-machines` releases every machine of ours
-  the provider holds and the stream does not.
+  the provider holds and the stream does not, once older than the command's `GraceSeconds`, so a rent that did not hear
+  back is left for its retry to adopt.
 - **A provider answers one of three ways** (ARCHITECTURE.md):
   - accepted is the fact;
   - refused for good (no capacity, a refused type) is a failure event, since market-pm and the order wait on it;

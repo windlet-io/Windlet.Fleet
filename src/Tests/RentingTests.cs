@@ -114,7 +114,7 @@ public class RentingTests
     [
         new object?[] { new Dictionary<string, dynamic?> { ["Provider"] = "nobody" }, RentRefusals.NoProvider },
         new object?[] { new Dictionary<string, dynamic?> { ["MachineType"] = "9Z.1V" }, RentRefusals.NoOffer },
-        new object?[] { new Dictionary<string, dynamic?> { ["DiskBytes"] = 2L * 1024 * 1024 * 1024 }, RentRefusals.NoOffer },
+        new object?[] { new Dictionary<string, dynamic?> { ["DiskBytes"] = 2L * 1024 * 1024 * 1024 }, RentRefusals.NoDisk },
     ];
 
     [TestCaseSource(nameof(NothingToTry))]
@@ -127,14 +127,42 @@ public class RentingTests
     }
 
     [Test]
-    public void A_type_with_none_to_be_had_now_is_refused_for_capacity_without_asking()
+    public void A_type_with_none_to_be_had_now_is_refused_for_capacity_and_rents_nothing()
     {
         _fleet.Provider.OffersHeld[0] = FakeProvisioner.OfferAt("LOC-1", available: false);
 
         _fleet.Send("rent-machine");
 
         Assert.That(((MachineRentRefusedV1)_fleet.Stream().Single()).Reason, Is.EqualTo(RentRefusals.NoCapacity));
-        Assert.That(_fleet.Provider.Rents, Is.Empty);
+        Assert.That(_fleet.Provider.Held, Is.Empty);
+    }
+
+    [Test]
+    public void A_retry_adopts_the_machine_it_made_though_that_took_the_last_one_to_be_had()
+    {
+        _fleet.Provider.NextRentTimesOutAfterMaking = true;
+        _fleet.Send("rent-machine");
+        _fleet.Provider.OffersHeld[0] = FakeProvisioner.OfferAt("LOC-1", available: false);
+
+        _fleet.Send("rent-machine");
+
+        Assert.That(((MachineRentingV1)_fleet.Stream().Single()).ProviderMachineId, Is.EqualTo("provider-id-1"), "never told no capacity while the machine exists");
+    }
+
+    [Test]
+    public void A_retry_records_where_the_adopted_machine_is_at_that_locations_price_whichever_offer_it_asked()
+    {
+        _fleet.Provider.OffersHeld[0] = FakeProvisioner.OfferAt("LOC-1", price: 0.75m);
+        _fleet.Provider.NextRentTimesOutAfterMaking = true;
+        _fleet.Send("rent-machine");
+        _fleet.Provider.OffersHeld[0] = FakeProvisioner.OfferAt("LOC-1", available: false, price: 0.75m);
+        _fleet.Provider.OffersHeld.Add(FakeProvisioner.OfferAt("LOC-2", price: 0.90m));
+
+        _fleet.Send("rent-machine");
+
+        var renting = (MachineRentingV1)_fleet.Stream().Single();
+        Assert.That(_fleet.Provider.Rents.Last().Offer.Location, Is.EqualTo("LOC-2"), "those to be had now are asked first");
+        Assert.That((renting.Location, renting.PricePerHour), Is.EqualTo(("LOC-1", 0.75m)));
     }
 
     [Test]

@@ -135,22 +135,34 @@ public class Worker
     }
 
     /// <summary>
-    /// Each machine is saved on its own stream as it is settled. A provider that does not decide costs only its own machines
-    /// this time: the next reconcile finds them. A store that does not answer is a host fault, so a machine is never taken for one
+    /// Each machine is settled on its own and saved on its own stream: one that cannot be settled is named in the log, costs only itself
+    /// this time, and the next reconcile finds it. A store that does not answer is a host fault, so a machine is never taken for one
     /// the store does not hold because the store could not say.
     /// </summary>
     private IAggregate Handle(ReconcileMachines command)
     {
         foreach (var (provider, provisioner) in _options.Provisioners)
         {
+            IReadOnlyList<ProviderMachine> machines;
             try
             {
-                foreach (var listed in provisioner.Machines())
-                    Settle(command, provider, provisioner, listed);
+                machines = provisioner.Machines();
             }
             catch (ProviderUndecidedException e)
             {
                 _logger.LogError("ReconcileMachines: provider {Provider} did not decide, the next reconcile finds what it holds: {Why}", provider, e.Message);
+                continue;
+            }
+            foreach (var listed in machines)
+            {
+                try
+                {
+                    Settle(command, provider, provisioner, listed);
+                }
+                catch (Exception e) when (!HostFault.Is(e))
+                {
+                    _logger.LogError("ReconcileMachines: {Name} at {Provider} could not be settled, the next reconcile finds it: {Why}", listed.Name, provider, e.Message);
+                }
             }
         }
         return NoOp();
@@ -165,6 +177,12 @@ public class Worker
         }
         if (TryGet<Renting>(id) is not { } renting)
         {
+            // A rent that did not hear back leaves exactly this, and its retry adopts the machine: released first, it would rent another.
+            if (_options.UtcNow() - listed.CreatedAt < TimeSpan.FromSeconds(command.GraceSeconds))
+            {
+                _logger.LogInformation("ReconcileMachines: {Name} at {Provider} is not in the store yet — left for its rent", listed.Name, provider);
+                return;
+            }
             _logger.LogWarning("ReconcileMachines: {Name} at {Provider} is not in the store — released", listed.Name, provider);
             Tell(provisioner.Release(listed));
             return;

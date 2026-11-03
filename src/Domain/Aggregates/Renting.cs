@@ -20,6 +20,7 @@ public class Renting : AggregateBase
 
     private string? _name;
     private string? _provider;
+    private DateTime _rentingAt;
     private string? _providerMachineId;
     private bool _released;
     private bool Decided => _id.Length > 0;
@@ -34,7 +35,11 @@ public class Renting : AggregateBase
 
     public static Renting Create() => new();
 
-    /// <summary>Each offer of the type is tried in turn, so a location that cannot raise the machine is followed by the next. Null: no such provider here.</summary>
+    /// <summary>
+    /// Each offer of the type is tried in turn, those to be had now first, so a location that cannot raise the machine is followed by
+    /// the next. One not to be had now is still asked: the machine an earlier try made and did not hear of may be why, and it is
+    /// adopted. What is recorded is where the machine is, at that location's price. Null: no such provider here.
+    /// </summary>
     public void Rent(RentMachine cmd, string name, IProvisioner? provisioner, DateTime utcNow)
     {
         Ensure.NotNull(cmd, nameof(cmd));
@@ -46,19 +51,27 @@ public class Renting : AggregateBase
             Refuse(cmd, RentRefusals.NoProvider, at);
             return;
         }
-        var ofType = provisioner.Offers().Where(o => o.Type == cmd.MachineType && cmd.DiskBytes >= o.MinDiskBytes && cmd.DiskBytes <= o.MaxDiskBytes).ToList();
+        var ofType = provisioner.Offers().Where(o => o.Type == cmd.MachineType).ToList();
         if (ofType.Count == 0)
         {
             Refuse(cmd, RentRefusals.NoOffer, at);
             return;
         }
+        var fitting = ofType.Where(o => cmd.DiskBytes >= o.MinDiskBytes && cmd.DiskBytes <= o.MaxDiskBytes).OrderByDescending(o => o.Available).ToList();
+        if (fitting.Count == 0)
+        {
+            Refuse(cmd, RentRefusals.NoDisk, at);
+            return;
+        }
         var refusal = RentRefusals.NoCapacity;
-        foreach (var offer in ofType.Where(o => o.Available))
+        foreach (var offer in fitting)
         {
             var answer = provisioner.Rent(offer, name, cmd.StartupScript, cmd.DiskBytes);
             if (answer.ProviderMachineId is { } providerMachineId)
             {
-                RaiseEvent(new MachineRentingV1(cmd.CorrelationId, cmd.Order, name, cmd.Provider, offer.Type, offer.Location, providerMachineId, cmd.DiskBytes, offer.PricePerHour, offer.Currency, at, cmd.Metadata));
+                var location = answer.Location ?? offer.Location;
+                var priced = ofType.FirstOrDefault(o => o.Location == location) ?? offer;
+                RaiseEvent(new MachineRentingV1(cmd.CorrelationId, cmd.Order, name, cmd.Provider, offer.Type, location, providerMachineId, cmd.DiskBytes, priced.PricePerHour, priced.Currency, at, cmd.Metadata));
                 return;
             }
             refusal = RentRefusals.Named(answer.Refusal);
@@ -73,12 +86,13 @@ public class Renting : AggregateBase
         Ensure.NotNull(cmd.Metadata, nameof(cmd.Metadata));
         if (!Held) return [];
         if (!provisioners.TryGetValue(_provider!, out var provisioner)) return [$"machine {_name}: this host has no provider {_provider}"];
-        return ReleaseHeld(new ProviderMachine(_providerMachineId!, _name!), provisioner, cmd.Reason, cmd.Metadata, utcNow);
+        return ReleaseHeld(new ProviderMachine(_providerMachineId!, _name!, _rentingAt), provisioner, cmd.Reason, cmd.Metadata, utcNow);
     }
 
     /// <summary>
-    /// What a provider lists under this machine's name. Held and running, it stays. Held and failed or gone, it is released. Anything else the
-    /// store says should not be there (refused, released, another id under the name), so it goes and adds no fact to this stream.
+    /// What a provider lists under this machine's name. Held and running, it stays. Held and failed or gone, it is released, a fact on this
+    /// machine's stream though the command is the reconcile's. Anything else the store says should not be there (refused, released,
+    /// another id under the name), so it goes and adds no fact to this stream.
     /// </summary>
     public IReadOnlyList<string> Reconcile(ReconcileMachines cmd, ProviderMachine listed, IProvisioner provisioner, DateTime utcNow)
     {
@@ -94,7 +108,7 @@ public class Renting : AggregateBase
     {
         var left = provisioner.Release(machine);
         if (left.Count == 0)
-            RaiseEvent(new MachineReleasedV1(_id, reason, CommandTime.AppliesOf(metadata) ?? utcNow, metadata));
+            RaiseEvent(new MachineReleasedV1(_id, reason, CommandTime.AppliesOf(metadata) ?? utcNow, new Dictionary<string, string>(metadata) { ["$correlationId"] = _id }));
         return left;
     }
 
@@ -106,6 +120,7 @@ public class Renting : AggregateBase
         _id = e.MachineId;
         _name = e.Name;
         _provider = e.Provider;
+        _rentingAt = e.RentingAt;
         _providerMachineId = e.ProviderMachineId;
     }
 

@@ -16,7 +16,9 @@ public class ReconcileTests
     [SetUp]
     public void Setup() => _fleet = new FleetHarness();
 
-    private void Holds(string name, string id = "at-the-provider") => _fleet.Provider.Held[name] = new ProviderMachine(id, name);
+    private static readonly DateTime LongAgo = FleetHarness.Start.AddDays(-1);
+
+    private void Holds(string name, string id = "at-the-provider") => _fleet.Provider.Held[name] = new ProviderMachine(id, name, LongAgo);
 
     [Test]
     public void A_machine_of_ours_the_store_does_not_hold_is_released()
@@ -27,6 +29,33 @@ public class ReconcileTests
 
         Assert.That(_fleet.Provider.Held, Is.Empty);
         Assert.That(_fleet.Store.EventStore, Is.Empty, "no stream to record it on: the log names it");
+    }
+
+    [Test]
+    public void A_rent_that_did_not_hear_back_is_left_for_its_retry_and_past_the_grace_it_goes()
+    {
+        _fleet.Provider.NextRentTimesOutAfterMaking = true;
+        _fleet.Send("rent-machine");
+        _fleet.Now = FleetHarness.Start.AddMinutes(59);
+
+        _fleet.Send("reconcile-machines");
+        Assert.That(_fleet.Provider.Releases, Is.Empty);
+
+        _fleet.Now = FleetHarness.Start.AddMinutes(60);
+        _fleet.Send("reconcile-machines");
+        Assert.That(_fleet.Provider.Held, Is.Empty);
+    }
+
+    [Test]
+    public void A_retry_after_a_reconcile_adopts_the_machine_and_never_rents_a_second()
+    {
+        _fleet.Provider.NextRentTimesOutAfterMaking = true;
+        _fleet.Send("rent-machine");
+        _fleet.Send("reconcile-machines");
+
+        _fleet.Send("rent-machine");
+
+        Assert.That(((MachineRentingV1)_fleet.Stream().Single()).ProviderMachineId, Is.EqualTo("provider-id-1"));
     }
 
     [TestCase("verda-a6000-1")]
@@ -68,6 +97,23 @@ public class ReconcileTests
 
         Assert.That(((MachineReleasedV1)_fleet.Stream().Last()).Reason, Is.EqualTo(Renting.FailedAtProvider));
         Assert.That(_fleet.Provider.Held, Is.Empty);
+    }
+
+    [Test]
+    public void A_release_reconcile_decides_is_a_fact_of_that_machine_and_not_of_the_reconcile()
+    {
+        _fleet.Send("rent-machine");
+        _fleet.Send("rent-machine", new Dictionary<string, dynamic?> { ["CorrelationId"] = FleetHarness.OtherMachineId });
+        _fleet.Provider.States[FleetHarness.Name] = MachineState.Failed;
+        _fleet.Provider.States[OrphanName] = MachineState.Failed;
+
+        _fleet.Send("reconcile-machines");
+
+        foreach (var id in new[] { FleetHarness.MachineId, FleetHarness.OtherMachineId })
+        {
+            var released = (MachineReleasedV1)_fleet.Stream(id).Last();
+            Assert.That((released.MachineId, released.Metadata["$correlationId"]), Is.EqualTo((id, id)));
+        }
     }
 
     [Test]
@@ -119,7 +165,7 @@ public class ReconcileTests
     {
         _fleet.Provider.Undecided = true;
         Holds(OrphanName);
-        _fleet.OtherProvider.Held[OrphanName] = new ProviderMachine("elsewhere", OrphanName);
+        _fleet.OtherProvider.Held[OrphanName] = new ProviderMachine("elsewhere", OrphanName, LongAgo);
 
         _fleet.Send("reconcile-machines");
 
@@ -128,10 +174,27 @@ public class ReconcileTests
     }
 
     [Test]
+    public void One_machine_that_cannot_be_settled_holds_back_none_after_it()
+    {
+        var undecided = MachineNames.Of(FleetHarness.Prefix, "aaaaaaaa-0000-4000-8000-000000000001");
+        var broken = MachineNames.Of(FleetHarness.Prefix, "aaaaaaaa-0000-4000-8000-000000000002");
+        var last = MachineNames.Of(FleetHarness.Prefix, "aaaaaaaa-0000-4000-8000-000000000003");
+        Holds(undecided);
+        Holds(broken);
+        Holds(last);
+        _fleet.Provider.ReleaseThrows[undecided] = new ProviderUndecidedException("a 503");
+        _fleet.Provider.ReleaseThrows[broken] = new InvalidOperationException("an answer it could not read");
+
+        _fleet.Send("reconcile-machines");
+
+        Assert.That(_fleet.Provider.Held.Keys, Is.EquivalentTo(new[] { undecided, broken }));
+    }
+
+    [Test]
     public void A_store_that_does_not_answer_stops_the_host_and_nothing_is_released()
     {
         var fleet = new FleetHarness(new StoreDown());
-        fleet.Provider.Held[OrphanName] = new ProviderMachine("at-the-provider", OrphanName);
+        fleet.Provider.Held[OrphanName] = new ProviderMachine("at-the-provider", OrphanName, LongAgo);
 
         var fault = Assert.Catch(() => fleet.Send("reconcile-machines"))!;
 

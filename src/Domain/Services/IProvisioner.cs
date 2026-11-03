@@ -31,16 +31,19 @@ public sealed record Offer(
     string Type, string Location, string GpuModel, int GpuCount, long GpuMemoryBytes, long HostMemoryBytes,
     long MinDiskBytes, long MaxDiskBytes, decimal PricePerHour, string Currency, bool Available);
 
-/// <summary>A machine at a provider: the provider's id for it, and the name Windlet gave it.</summary>
-public sealed record ProviderMachine(string Id, string Name);
+/// <summary>A machine at a provider: the provider's id for it, the name Windlet gave it, and when the provider made it.</summary>
+public sealed record ProviderMachine(string Id, string Name, DateTime CreatedAt);
 
 public enum MachineState { Renting, Booting, Up, Failed, Gone }
 
-/// <summary>Accepted, with the provider's id for the machine, or refused for good, with one of <see cref="RentRefusals"/>.</summary>
-public sealed record RentAnswer(string? ProviderMachineId, string? Refusal)
+/// <summary>
+/// Accepted, with the provider's id for the machine and where it really is (an adopted one may be at another location than the
+/// offer asked), or refused for good, with one of <see cref="RentRefusals"/>.
+/// </summary>
+public sealed record RentAnswer(string? ProviderMachineId, string? Location, string? Refusal)
 {
-    public static RentAnswer Rented(string providerMachineId) => new(providerMachineId, null);
-    public static RentAnswer Refused(string refusal) => new(null, refusal);
+    public static RentAnswer Rented(string providerMachineId, string location) => new(providerMachineId, location, null);
+    public static RentAnswer Refused(string refusal) => new(null, null, refusal);
 }
 
 /// <summary>Why a rent was refused for good, in Windlet's words: what an order may be told. A provider's own words stay in its adapter's log.</summary>
@@ -48,10 +51,11 @@ public static class RentRefusals
 {
     public const string NoProvider = "no-provider";
     public const string NoOffer = "no-offer";
+    public const string NoDisk = "no-disk";
     public const string NoCapacity = "no-capacity";
     public const string Refused = "refused";
 
-    public static string Named(string? refusal) => refusal is NoProvider or NoOffer or NoCapacity ? refusal : Refused;
+    public static string Named(string? refusal) => refusal is NoProvider or NoOffer or NoDisk or NoCapacity ? refusal : Refused;
 }
 
 /// <summary>The provider did not decide (a timeout, a 5xx, a token refused). Nothing is recorded, so the command can come again.</summary>

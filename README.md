@@ -18,9 +18,9 @@ by the machine's Windlet id.
 
 | Command | Produces |
 |---|---|
-| `rent-machine` | `MachineRentingV1` with the provider's id and price, or `MachineRentRefusedV1` with `no-provider`, `no-offer`, `no-capacity` or `refused`. A provider that did not decide records nothing. An id is rented once: another try is another id. |
+| `rent-machine` | `MachineRentingV1` with the provider's id and price, or `MachineRentRefusedV1` with `no-provider`, `no-offer`, `no-disk`, `no-capacity` or `refused`. A provider that did not decide records nothing. An id is rented once: another try is another id. |
 | `release-machine` | `MachineReleasedV1` once the machine and all its rent made are gone. What could not go is logged for a person and records nothing, so the command can come again. |
-| `reconcile-machines` | Releases what a provider holds under this environment's names and the store does not hold, or holds as refused or released, recording nothing: the log names it. A machine held and failed or gone at the provider gets `MachineReleasedV1` with `failed-at-provider`. |
+| `reconcile-machines` | Releases what a provider lists under this environment's names and the store does not hold, past the command's `GraceSeconds`, or holds as refused or released, recording nothing: the log names it. A machine held and listed as failed or gone gets `MachineReleasedV1` with `failed-at-provider`. One no provider lists any more stays held until market-pm's `release-machine`. |
 
 ## Running it
 

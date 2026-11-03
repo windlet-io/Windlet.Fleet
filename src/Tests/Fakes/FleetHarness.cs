@@ -26,6 +26,8 @@ public sealed class FleetHarness
 
     public FleetHarness(IDomainRepository? store = null)
     {
+        Provider.UtcNow = () => Now;
+        OtherProvider.UtcNow = () => Now;
         Worker = new Worker(store ?? Store, new WorkerOptions
         {
             UtcNow = () => Now,
