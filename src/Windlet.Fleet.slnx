@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="Adapter/Adapter.csproj" />
+  <Project Path="Domain/Domain.csproj" />
+  <Project Path="Host/Host.csproj" />
+  <Project Path="Tests/Tests.csproj" />
+</Solution>

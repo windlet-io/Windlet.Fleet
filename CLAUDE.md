@@ -14,7 +14,7 @@ run it is [`README.md`](README.md). In short:
   then the review, `/windlet-review`, every finding fixed on `main` with a test or set aside with its reason. The gates
   run again on the head that is pushed.
 - The fleet is the machines rented from GPU providers behind Windlet's fleet (behavioralstate/spec#130): a processing
-  component, its aggregate `Machine` under the category `WindletFleet`, its queue `sbq-windlet-fleet`. A command is a
+  component, its aggregate `Renting` under the category `WindletFleet`, its queue `sbq-windlet-fleet`. A command is a
   schema under `src/Adapter/Schemas/<command>/1.0/` with `x-scope: platform` (market-pm's, through the edge), a command
   class, a mapper, a handler in the Worker, a payload sample and a test that drives it through the Worker and reads the
   events. Every guard in an aggregate is a silent no-op; the edge refuses in words first. An event's constructor mirrors

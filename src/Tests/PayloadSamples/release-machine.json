@@ -1,0 +1,13 @@
+{
+  "id": "d3000000-0000-4000-8000-000000000002",
+  "time": "2026-11-03T09:00:00.000Z",
+  "type": "ReleaseMachine",
+  "source": "fleet",
+  "dataSchema": "release-machine/1.0",
+  "dataContentType": "application/json",
+  "data": {
+    "CorrelationId": "7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+    "TenantId": "fleet-001",
+    "Reason": "idle"
+  }
+}

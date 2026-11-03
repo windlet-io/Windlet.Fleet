@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RentMachine",
+  "description": "The market's process manager rents a machine for an order no node has room for, on demand, never spot. A machine of this id's name is adopted rather than rented twice. Produces: MachineRentingV1, or MachineRentRefusedV1 when the provider refuses for good; nothing when it did not decide, so the command can come again.",
+  "type": "object",
+  "properties": {
+    "CorrelationId": { "type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$(?!\\n)", "description": "The machine's id, made from what it is for. An id is rented once: another try is another id." },
+    "TenantId": { "type": "string", "pattern": "\\S", "minLength": 1, "maxLength": 64, "description": "The fleet's account, written by the edge." },
+    "Order": { "type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$(?!\\n)", "description": "The order the machine is rented for." },
+    "Provider": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,31}$(?!\\n)", "description": "The provider, as the catalogue names it." },
+    "MachineType": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$(?!\\n)", "description": "The provider's machine type, as the catalogue names it." },
+    "DiskBytes": { "type": "integer", "minimum": 1073741824, "maximum": 17592186044416, "description": "The machine's disk, in bytes." },
+    "StartupScript": { "type": "string", "minLength": 1, "maxLength": 65536, "description": "The machine's startup script with its one-time enrolment, written by the edge: it goes to the provider and is never recorded." }
+  },
+  "required": ["CorrelationId", "TenantId", "Order", "Provider", "MachineType", "DiskBytes", "StartupScript"],
+  "additionalProperties": false,
+  "x-source": "fleet",
+  "x-scope": "platform"
+}

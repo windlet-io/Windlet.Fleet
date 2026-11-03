@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ReleaseMachine",
+  "description": "The market's process manager releases a machine and everything its rent made. Produces: MachineReleasedV1 once all of it is gone; nothing while some of it could not go, so the command can come again.",
+  "type": "object",
+  "properties": {
+    "CorrelationId": { "type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$(?!\\n)", "description": "The machine's id." },
+    "TenantId": { "type": "string", "pattern": "\\S", "minLength": 1, "maxLength": 64, "description": "The fleet's account, written by the edge." },
+    "Reason": { "type": "string", "enum": ["idle", "never-up"], "description": "Why: idle past its bound, or its node not up in time." }
+  },
+  "required": ["CorrelationId", "TenantId", "Reason"],
+  "additionalProperties": false,
+  "x-source": "fleet",
+  "x-scope": "platform"
+}

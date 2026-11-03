@@ -1,0 +1,17 @@
+{
+  "id": "d3000000-0000-4000-8000-000000000001",
+  "time": "2026-11-03T09:00:00.000Z",
+  "type": "RentMachine",
+  "source": "fleet",
+  "dataSchema": "rent-machine/1.0",
+  "dataContentType": "application/json",
+  "data": {
+    "CorrelationId": "7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+    "TenantId": "fleet-001",
+    "Order": "5b0c6a7e-1d2f-4e3a-9b8c-7d6e5f4a3b2c",
+    "Provider": "fake",
+    "MachineType": "1G.8V",
+    "DiskBytes": 107374182400,
+    "StartupScript": "#!/bin/sh\necho the-one-time-enrolment"
+  }
+}

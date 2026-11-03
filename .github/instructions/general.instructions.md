@@ -26,7 +26,7 @@ repository's own that it holds every change to, and what its reviewer reads with
   - the logs are shipped as the siblings ship them;
   - a change to the consumer or the store's client is proven on the testbed.
 
-  The `Provisioner` interface lives in `src/Domain/Services`. It is passed to a command handler as a parameter and never
+  The `IProvisioner` interface lives in `src/Domain/Services`. It is passed to a command handler as a parameter and never
   stored on the aggregate (ARCHITECTURE.md); its adapters live in `src/Host`, and its fake in `src/Tests/Fakes`.
 - A command exists only when it has a schema (`src/Adapter/Schemas/<command>/1.0/schema.json`, with `x-source: fleet`
   and `x-scope: platform`), a mapper, a handler in the Worker, a payload sample and a test. The edge validates and gates
@@ -54,7 +54,7 @@ repository's own that it holds every change to, and what its reviewer reads with
 - A machine is rented on demand, never spot (spec#130). The platform's spend is held by a daily budget and a maximum
   of machines per type, both platform settings that the edge and market-pm hold a rent to before it is sent.
 - Every guard in an aggregate is a silent no-op: the edge refuses in words first. Facts are events on the machine's own
-  stream (`Machine`, keyed by its Windlet id). An event's constructor mirrors its properties name for name, and an
+  stream (the aggregate `Renting`, keyed by the machine's Windlet id). An event's constructor mirrors its properties name for name, and an
   event on a stream is never changed, only versioned.
 - Nothing a renter reads names a machine, a provider or a provider's id. A provider's id and price live on the fleet's
   events and the administrators' reads only.

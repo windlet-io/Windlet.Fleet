@@ -1,0 +1,12 @@
+{
+  "id": "d3000000-0000-4000-8000-000000000003",
+  "time": "2026-11-03T09:00:00.000Z",
+  "type": "ReconcileMachines",
+  "source": "fleet",
+  "dataSchema": "reconcile-machines/1.0",
+  "dataContentType": "application/json",
+  "data": {
+    "CorrelationId": "1e2f3a4b-5c6d-4e7f-8a9b-0c1d2e3f4a5b",
+    "TenantId": "fleet-001"
+  }
+}
