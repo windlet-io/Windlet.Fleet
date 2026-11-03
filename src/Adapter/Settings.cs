@@ -25,4 +25,16 @@ public class Settings
     /// <summary>What every machine's name starts with, the environment's own: a reconcile touches nothing outside it.</summary>
     [ConfigurationKeyName("MACHINE_NAME_PREFIX")]
     public string MachineNamePrefix { get; set; } = "windlet-m-";
+    [ConfigurationKeyName("VERDA_BASE_URL")]
+    public string VerdaBaseUrl { get; set; } = "https://api.verda.com/v1";
+    /// <summary>Both empty: no such provider on this host, and every rent of it is refused.</summary>
+    [ConfigurationKeyName("VERDA_CLIENT_ID")]
+    public string VerdaClientId { get; set; } = string.Empty;
+    [ConfigurationKeyName("VERDA_CLIENT_SECRET")]
+    public string VerdaClientSecret { get; set; } = string.Empty;
+    /// <summary>The OS images a node runs on, in order: a type takes the first it supports.</summary>
+    [ConfigurationKeyName("VERDA_IMAGES")]
+    public string VerdaImages { get; set; } = "24.04.cuda13.0.docker,24.04.cuda12.9-v100.docker,26.04.cuda13.1.docker";
+    [ConfigurationKeyName("VERDA_SSH_KEY_ID")]
+    public string VerdaSshKeyId { get; set; } = string.Empty;
 }

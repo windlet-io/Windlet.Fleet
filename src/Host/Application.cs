@@ -1,5 +1,6 @@
 using Adapter;
 using CloudEventData;
+using Domain.Services;
 using Evento;
 using Evento.Repository.Grpc;
 using Microsoft.Extensions.Hosting;
@@ -27,14 +28,16 @@ public class Application : IHostedService
     /// <summary>Set on a HostFault: no prefetched message is handled after it, so none overtakes the one left queued.</summary>
     private volatile bool _faulted;
     private readonly ILogger<Application> _logger;
+    private readonly ILoggerFactory _loggers;
     /// <summary>The command catalogue shipped beside the binaries: every payload is validated against it before it is mapped.</summary>
     private readonly SchemaCatalogue _schemas = SchemaCatalogue.FromDirectory();
     private CancellationTokenSource? _connectionCts;
     /// <summary>Stops the host on a HostFault: the message stays queued for the restarted host.</summary>
     private readonly IHostApplicationLifetime? _lifetime;
 
-    public Application(IConnectionFactory connectionFactory, Settings settings, ILogger<Application> logger, IHostApplicationLifetime? lifetime = null)
+    public Application(IConnectionFactory connectionFactory, Settings settings, ILogger<Application> logger, ILoggerFactory loggers, IHostApplicationLifetime? lifetime = null)
     {
+        _loggers = loggers;
         _lifetime = lifetime;
         _settings = settings;
         _connectionFactory = connectionFactory;
@@ -49,6 +52,18 @@ public class Application : IHostedService
             : string.Concat(value.AsSpan(0, 4), new string('*', value.Length - 8), value.AsSpan(value.Length - 4));
     }
 
+    /// <summary>The providers this host has credentials for: a rent of any other is refused.</summary>
+    private Dictionary<string, IProvisioner> Provisioners()
+    {
+        var provisioners = new Dictionary<string, IProvisioner>();
+        var verda = new VerdaOptions(_settings.VerdaBaseUrl, _settings.VerdaClientId, _settings.VerdaClientSecret,
+            _settings.VerdaImages.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries), _settings.VerdaSshKeyId, _settings.MachineNamePrefix);
+        if (verda.IsComplete)
+            provisioners[VerdaProvisioner.ProviderName] = new VerdaProvisioner(new HttpClient { Timeout = TimeSpan.FromSeconds(60) }, verda, _loggers.CreateLogger<VerdaProvisioner>());
+        _logger.LogInformation("Providers on this host: {Providers}", provisioners.Count == 0 ? "none" : string.Join(", ", provisioners.Keys));
+        return provisioners;
+    }
+
     public async Task StartAsync(CancellationToken token)
     {
         _connectionCts = CancellationTokenSource.CreateLinkedTokenSource(token);
@@ -60,7 +75,7 @@ public class Application : IHostedService
 
         var client = SharedKurrentDbClient.BuildClient(_settings);
         var repository = new StoreFaults(new EventStoreDomainRepository(_settings.EventCategory, client));
-        _worker = new Worker(repository, new WorkerOptions { MachineNamePrefix = _settings.MachineNamePrefix }, _logger, _schemas);
+        _worker = new Worker(repository, new WorkerOptions { MachineNamePrefix = _settings.MachineNamePrefix, Provisioners = Provisioners() }, _logger, _schemas);
 
         try
         {

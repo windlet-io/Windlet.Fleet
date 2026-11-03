@@ -23,7 +23,7 @@ public interface IProvisioner
     /// <summary>The machine, its disks and anything the rent made, each step on its own and retried. Answers what could not go: nothing when it is all gone, or was already.</summary>
     IReadOnlyList<string> Release(ProviderMachine machine);
 
-    /// <summary>Everything of ours the provider holds, whatever the store says.</summary>
+    /// <summary>Everything of ours the provider holds, whatever the store says. What a rent left with no machine (a disk, a script) is listed under the machine's name with no id, and <see cref="Release"/> takes it.</summary>
     IReadOnlyList<ProviderMachine> Machines();
 }
 

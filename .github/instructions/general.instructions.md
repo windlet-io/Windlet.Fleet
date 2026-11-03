@@ -27,7 +27,8 @@ repository's own that it holds every change to, and what its reviewer reads with
   - a change to the consumer or the store's client is proven on the testbed.
 
   The `IProvisioner` interface lives in `src/Domain/Services`. It is passed to a command handler as a parameter and never
-  stored on the aggregate (ARCHITECTURE.md); its adapters live in `src/Host`, and its fake in `src/Tests/Fakes`.
+  stored on the aggregate (ARCHITECTURE.md); its adapters live in `src/Host`, each the only file that names its provider,
+  and its fake in `src/Tests/Fakes`.
 - A command exists only when it has a schema (`src/Adapter/Schemas/<command>/1.0/schema.json`, with `x-source: fleet`
   and `x-scope: platform`), a mapper, a handler in the Worker, a payload sample and a test. The edge validates and gates
   its own catalogue before the command is queued; the Worker validates against this catalogue before it maps.
@@ -47,7 +48,8 @@ repository's own that it holds every change to, and what its reviewer reads with
 - **A release takes everything the rent made:** the machine, its disks, its script. Each step is tried on its own and
   retried, and what could not go is named in the log for a person. `reconcile-machines` releases every machine of ours
   the provider holds and the stream does not, once older than the command's `GraceSeconds`, so a rent that did not hear
-  back is left for its retry to adopt.
+  back is left for its retry to adopt. What a rent left with no machine (a disk, a script) is listed under the machine's
+  name with no id, and goes the same way.
 - **A provider answers one of three ways** (ARCHITECTURE.md):
   - accepted is the fact;
   - refused for good (no capacity, a refused type) is a failure event, since market-pm and the order wait on it;
@@ -62,4 +64,5 @@ repository's own that it holds every change to, and what its reviewer reads with
 - Credentials are each provider's own sealed secret, read by its adapter alone. A startup script holds a single-use
   enrolment: it reaches the provider and nothing else, never an event, a log or a read.
 - Tests run on the fake provisioner, which holds offers and machines in memory. A real adapter is proven by its own lane
-  on the testbed with the owner's credential: rent, enrol, release, and a create that timed out found and released.
+  on the testbed with the owner's credential: rent, enrol, release, and a create that timed out found and released
+  (`Windlet.Api/testbed/e2e-fleet-rent.py` for Verda). An adapter's own mechanics are tested on a fake wire.
