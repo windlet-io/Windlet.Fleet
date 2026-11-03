@@ -74,7 +74,8 @@ public class Renting : AggregateBase
                 RaiseEvent(new MachineRentingV1(cmd.CorrelationId, cmd.Order, name, cmd.Provider, offer.Type, location, providerMachineId, cmd.DiskBytes, priced.PricePerHour, priced.Currency, at, cmd.Metadata));
                 return;
             }
-            refusal = RentRefusals.Named(answer.Refusal);
+            // Capacity is what any location may run short of: a refusal of another kind says more, and stands.
+            if (refusal == RentRefusals.NoCapacity) refusal = RentRefusals.Named(answer.Refusal);
         }
         Refuse(cmd, refusal, at);
     }

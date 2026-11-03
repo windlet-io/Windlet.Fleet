@@ -100,6 +100,19 @@ public class RentingTests
         Assert.That(_fleet.Provider.Held, Is.Empty, "another try is another id");
     }
 
+    [TestCase(RentRefusals.Refused, RentRefusals.NoCapacity)]
+    [TestCase(RentRefusals.NoCapacity, RentRefusals.Refused)]
+    public void A_refusal_that_says_more_than_capacity_stands_whichever_location_said_it(string first, string second)
+    {
+        _fleet.Provider.OffersHeld.Add(FakeProvisioner.OfferAt("LOC-2"));
+        _fleet.Provider.RefusedAt["LOC-1"] = first;
+        _fleet.Provider.RefusedAt["LOC-2"] = second;
+
+        _fleet.Send("rent-machine");
+
+        Assert.That(((MachineRentRefusedV1)_fleet.Stream().Single()).Reason, Is.EqualTo(RentRefusals.Refused));
+    }
+
     [Test]
     public void A_providers_own_words_never_reach_the_refusal()
     {

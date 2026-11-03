@@ -31,7 +31,10 @@ public sealed record Offer(
     string Type, string Location, string GpuModel, int GpuCount, long GpuMemoryBytes, long HostMemoryBytes,
     long MinDiskBytes, long MaxDiskBytes, decimal PricePerHour, string Currency, bool Available);
 
-/// <summary>A machine at a provider: the provider's id for it, the name Windlet gave it, and when the provider made it.</summary>
+/// <summary>
+/// A machine at a provider: the provider's id for it, the name Windlet gave it, and when the provider made it. A machine with no
+/// such time reads as old, so a reconcile may release it: at worst its rent rents again, where left alone it would cost for ever.
+/// </summary>
 public sealed record ProviderMachine(string Id, string Name, DateTime CreatedAt);
 
 public enum MachineState { Renting, Booting, Up, Failed, Gone }

@@ -148,9 +148,9 @@ public class Worker
             {
                 machines = provisioner.Machines();
             }
-            catch (ProviderUndecidedException e)
+            catch (Exception e) when (!HostFault.Is(e))
             {
-                _logger.LogError("ReconcileMachines: provider {Provider} did not decide, the next reconcile finds what it holds: {Why}", provider, e.Message);
+                _logger.LogError(e, "ReconcileMachines: provider {Provider} did not list its machines, the next reconcile finds what it holds", provider);
                 continue;
             }
             foreach (var listed in machines)
@@ -161,7 +161,7 @@ public class Worker
                 }
                 catch (Exception e) when (!HostFault.Is(e))
                 {
-                    _logger.LogError("ReconcileMachines: {Name} at {Provider} could not be settled, the next reconcile finds it: {Why}", listed.Name, provider, e.Message);
+                    _logger.LogError(e, "ReconcileMachines: {Name} at {Provider} could not be settled, the next reconcile finds it if it is still listed", listed.Name, provider);
                 }
             }
         }

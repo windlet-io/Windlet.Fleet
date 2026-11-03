@@ -174,6 +174,17 @@ public class ReconcileTests
     }
 
     [Test]
+    public void A_provider_whose_list_cannot_be_read_holds_back_no_other()
+    {
+        _fleet.Provider.MachinesThrow = new InvalidOperationException("an answer it could not read");
+        _fleet.OtherProvider.Held[OrphanName] = new ProviderMachine("elsewhere", OrphanName, LongAgo);
+
+        _fleet.Send("reconcile-machines");
+
+        Assert.That(_fleet.OtherProvider.Held, Is.Empty);
+    }
+
+    [Test]
     public void One_machine_that_cannot_be_settled_holds_back_none_after_it()
     {
         var undecided = MachineNames.Of(FleetHarness.Prefix, "aaaaaaaa-0000-4000-8000-000000000001");

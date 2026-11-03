@@ -27,6 +27,8 @@ public sealed class FakeProvisioner : IProvisioner
     /// <summary>The next rent makes the machine and then does not answer, as a call that timed out.</summary>
     public bool NextRentTimesOutAfterMaking { get; set; }
     public bool Undecided { get; set; }
+    /// <summary>What listing the machines throws.</summary>
+    public Exception? MachinesThrow { get; set; }
     /// <summary>What a release cannot take, by machine name.</summary>
     public Dictionary<string, string> CannotGo { get; } = new(StringComparer.Ordinal);
     /// <summary>What a release of the machine throws, by machine name.</summary>
@@ -79,6 +81,7 @@ public sealed class FakeProvisioner : IProvisioner
     public IReadOnlyList<ProviderMachine> Machines()
     {
         Decide();
+        if (MachinesThrow is not null) throw MachinesThrow;
         return Held.Values.ToList();
     }
 }
