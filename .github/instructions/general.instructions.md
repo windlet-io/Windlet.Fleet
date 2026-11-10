@@ -21,7 +21,8 @@ repository's own that it holds every change to, and what its reviewer reads with
   - around them: `src/Windlet.Fleet.slnx`, `scripts/gate.ps1` and `scripts/gate.sh`, `.github/workflows/ci.yaml`.
 
   What the template carries holds here as Windlet.Market's instructions state it:
-  - who sent a command is lifted off the payload into its events' metadata (`sender-id`, `sender-kind`, spec#149);
+  - who sent a command is lifted off the payload into its events' metadata (`sender-id`, `sender-kind`, spec#149, and an
+    agent's key, `sender-key`, `sender-key-label`, spec#311);
   - a message at fault is dead-lettered, while a host fault leaves it queued and stops the host (ARCHITECTURE.md);
   - the logs are shipped as the siblings ship them;
   - a change to the consumer or the store's client is proven on the testbed.

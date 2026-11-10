@@ -51,6 +51,23 @@ public class SenderTests
         Assert.That(Senders(), Is.All.EqualTo(((string?)null, (string?)null)));
     }
 
+    [Test]
+    public void A_key_on_a_sender_that_is_no_agent_is_refused_by_its_field_and_appends_nothing()
+    {
+        var refused = Assert.Throws<ArgumentException>(() => _fleet.Send("rent-machine", new Dictionary<string, dynamic?> { ["SenderId"] = "market-pm", ["SenderKind"] = "system", ["SenderKey"] = "k-2", ["SenderKeyLabel"] = "ci runner" }))!;
+
+        Assert.That(refused.Message, Does.Contain("SenderKey"));
+        Assert.That(_fleet.Store.EventStore, Is.Empty);
+    }
+
+    [Test]
+    public void An_agents_key_is_recorded_beside_its_sender()
+    {
+        _fleet.Send("rent-machine", new Dictionary<string, dynamic?> { ["SenderId"] = "acct-ada", ["SenderKind"] = "agent", ["SenderKey"] = "k-2", ["SenderKeyLabel"] = "ci runner" });
+
+        Assert.That(_fleet.Stream().Select(e => (e.Metadata[Sender.KeyKey], e.Metadata[Sender.KeyLabelKey])), Is.All.EqualTo(("k-2", "ci runner")), "spec#311");
+    }
+
     [TestCase("market-pm", "root", "SenderKind")]
     [TestCase("market-pm", "System", "SenderKind")]
     [TestCase(" ", "system", "SenderId")]
