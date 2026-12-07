@@ -46,7 +46,7 @@ public class Worker
         if (!_deserializers.ContainsKey(cloudRequest.DataSchema.ToString()))
             throw new Exception($"I can't find a mapper for schema:'{cloudRequest.DataSchema}' source:'{cloudRequest.Source}'");
 
-        // Who sent it is the edge's, on every command and declared by no schema: lifted into the command's metadata (spec#149).
+        // Who sent it is the edge's, on every command and declared by no schema: lifted into the command's metadata (Windlet.Ui#48).
         var sender = Sender.Lift(cloudRequest);
 
         // A payload the schema refuses is the MESSAGE's fault: refused by name, never mapped, dead-lettered by the consumer.

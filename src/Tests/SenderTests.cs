@@ -5,7 +5,7 @@ using Tests.Fakes;
 namespace Tests;
 
 /// <summary>
-/// Who sent a command (spec#149) is the edge's, on every command and in no schema: the Worker lifts it off the payload before it
+/// Who sent a command (Windlet.Ui#48) is the edge's, on every command and in no schema: the Worker lifts it off the payload before it
 /// validates, and every event the command appends records it in its metadata as sender-id and sender-kind.
 /// </summary>
 public class SenderTests
@@ -65,7 +65,7 @@ public class SenderTests
     {
         _fleet.Send("rent-machine", new Dictionary<string, dynamic?> { ["SenderId"] = "acct-ada", ["SenderKind"] = "agent", ["SenderKey"] = "k-2", ["SenderKeyLabel"] = "ci runner" });
 
-        Assert.That(_fleet.Stream().Select(e => (e.Metadata[Sender.KeyKey], e.Metadata[Sender.KeyLabelKey])), Is.All.EqualTo(("k-2", "ci runner")), "spec#311");
+        Assert.That(_fleet.Stream().Select(e => (e.Metadata[Sender.KeyKey], e.Metadata[Sender.KeyLabelKey])), Is.All.EqualTo(("k-2", "ci runner")), "Windlet.Ui#184");
     }
 
     [TestCase("market-pm", "root", "SenderKind")]

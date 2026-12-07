@@ -1,7 +1,7 @@
 # Windlet.Fleet: the rules every change is held to
 
 Windlet.Fleet is the machines Windlet rents from GPU providers to run its fleet's orders, and releases when they have
-nothing to run (behavioralstate/spec#130): a processing component that consumes commands from its queue, calls a
+nothing to run (amarcode-studios/Windlet.Ui#30): a processing component that consumes commands from its queue, calls a
 provider inside the handler through the `Provisioner` seam, and appends events. It has no clock: when to rent, release
 or reconcile is a command of the market's process manager (market-pm, Windlet.ProcessManagers), and the kinds of
 component are `Windlet.Api/ARCHITECTURE.md`. How a change gets from a requirement to production, for the Windlet
@@ -21,8 +21,8 @@ repository's own that it holds every change to, and what its reviewer reads with
   - around them: `src/Windlet.Fleet.slnx`, `scripts/gate.ps1` and `scripts/gate.sh`, `.github/workflows/ci.yaml`.
 
   What the template carries holds here as Windlet.Market's instructions state it:
-  - who sent a command is lifted off the payload into its events' metadata (`sender-id`, `sender-kind`, spec#149, and an
-    agent's key, `sender-key`, `sender-key-label`, spec#311);
+  - who sent a command is lifted off the payload into its events' metadata (`sender-id`, `sender-kind`, Windlet.Ui#48, and an
+    agent's key, `sender-key`, `sender-key-label`, Windlet.Ui#184);
   - a message at fault is dead-lettered, while a host fault leaves it queued and stops the host (ARCHITECTURE.md);
   - the logs are shipped as the siblings ship them;
   - a change to the consumer or the store's client is proven on the testbed.
@@ -55,7 +55,7 @@ repository's own that it holds every change to, and what its reviewer reads with
   - accepted is the fact;
   - refused for good (no capacity, a refused type) is a failure event, since market-pm and the order wait on it;
   - transient appends nothing, so the command can come again.
-- A machine is rented on demand, never spot (spec#130). The platform's spend is held by a daily budget and a maximum
+- A machine is rented on demand, never spot (Windlet.Ui#30). The platform's spend is held by a daily budget and a maximum
   of machines per type, both platform settings that the edge and market-pm hold a rent to before it is sent.
 - Every guard in an aggregate is a silent no-op: the edge refuses in words first. Facts are events on the machine's own
   stream (the aggregate `Renting`, keyed by the machine's Windlet id). An event's constructor mirrors its properties name for name, and an

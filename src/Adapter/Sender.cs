@@ -6,14 +6,14 @@ using Evento;
 namespace Adapter;
 
 /// <summary>
-/// Who sent a command (behavioralstate/spec#149): the edge writes it on every command's payload from the credential
+/// Who sent a command (Windlet.Ui#48): the edge writes it on every command's payload from the credential
 /// (<c>SenderId</c>, <c>SenderKind</c>: person, agent, node, admin or system), and no schema declares it. The Worker lifts it
 /// off the payload before the schema reads it and records it in the command's metadata, which every event of that command
 /// carries: <c>sender-id</c> and <c>sender-kind</c>, the one record of who did it, never an event's field. A command that
 /// names none (one put on the queue by the testbed or a component itself) records none; one that names a sender the edge
 /// never writes (a kind outside the five, an id that is no text or longer than 256, either without the other) is refused by
 /// the field's name, as a schema refuses, and recorded as nothing. An agent's command also names the key it was sent with
-/// (behavioralstate/spec#311): <c>SenderKey</c>, the key's id on its account, and <c>SenderKeyLabel</c>, who it was issued to,
+/// (Windlet.Ui#184): <c>SenderKey</c>, the key's id on its account, and <c>SenderKeyLabel</c>, who it was issued to,
 /// recorded as <c>sender-key</c> and <c>sender-key-label</c>, so what an agent did reads by its key even once the key is revoked.
 /// Either without the other, or on a sender that is not an agent, is refused by the field's name.
 /// </summary>

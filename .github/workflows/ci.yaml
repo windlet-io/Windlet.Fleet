@@ -22,7 +22,7 @@ jobs:
         run: bash scripts/gate.sh
 
   # A manual run on another ref runs the gate only: what ships is main, after the gate and the review. The image builds
-  # beside the gate. DotQuant.Iac holds no deployment of the fleet yet (spec#130), so nothing moves it to the image.
+  # beside the gate. DotQuant.Iac holds no deployment of the fleet yet (Windlet.Ui#30), so nothing moves it to the image.
   image:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
